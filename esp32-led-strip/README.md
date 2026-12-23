@@ -14,6 +14,10 @@ USB serial or with the BOOT button.
 - Power the 74AHCT125 from 5V, tie its /OE pin to GND, and connect its GND.
   It lifts the ESP32's 3.3V signal to the level WS2812B expects. A short wire
   straight from GPIO18 through the resistor often works, but is out of spec.
+- No level shifter? If the direct wire flickers, cut off the first LED and feed
+  its 5V through a 1N4007 (stripe towards the LED). Join DOUT to DIN and GND to
+  GND across the cut, but not 5V; the other LEDs get 5V straight from the
+  supply. `NUM_LEDS` still counts every LED.
 - Put a 1000 uF (6.3V or higher) capacitor across the strip's 5V and GND.
 - Connect to the DIN end; the arrows on the strip point away from it.
 - Allow up to 60 mA per LED at full white: 60 LEDs is 3.6 A. Do not run that
