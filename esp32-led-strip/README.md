@@ -1,0 +1,47 @@
+# ESP32 WS2812B LED strip controller
+
+Drives a 5V WS2812B strip from an ESP32 dev board (WROOM-32), controlled over
+USB serial or with the BOOT button.
+
+## Wiring
+
+| From | To |
+|---|---|
+| 5V supply + | Strip 5V, and ESP32 5V/VIN |
+| 5V supply - | Strip GND, and ESP32 GND (the grounds must be shared) |
+| ESP32 GPIO18 | 74AHCT125 input, output through 330 ohm to strip DIN |
+
+- Power the 74AHCT125 from 5V, tie its /OE pin to GND, and connect its GND.
+  It lifts the ESP32's 3.3V signal to the level WS2812B expects. A short wire
+  straight from GPIO18 through the resistor often works, but is out of spec.
+- Put a 1000 uF (6.3V or higher) capacitor across the strip's 5V and GND.
+- Connect to the DIN end; the arrows on the strip point away from it.
+- Allow up to 60 mA per LED at full white: 60 LEDs is 3.6 A. Do not run that
+  through the ESP32 board. For long strips, feed 5V in at both ends.
+- Disconnect the ESP32's 5V/VIN wire from the supply before plugging in USB,
+  unless your board isolates the two. Leave GND connected.
+
+## Configure and flash
+
+Set `NUM_LEDS` and `MAX_MILLIAMPS` in `src/config.h`, then with
+[PlatformIO](https://platformio.org) installed:
+
+```
+pio run -t upload
+pio device monitor
+```
+
+## Commands (115200 baud)
+
+| Command | Effect |
+|---|---|
+| `on`, `off` | Turn the strip on or off |
+| `mode solid` | Also `rainbow`, `breathe`, `chase`, `fire` |
+| `color FF8800` | Colour for solid, breathe and chase |
+| `bright 80` | Brightness, 0-255 |
+| `speed 30` | Animation cycles per minute, 1-255 |
+| `status`, `help` | Show current settings or the command list |
+
+The BOOT button steps through the modes. Settings reset on power-up.
+
+If red and green are swapped, change `GRB` to `RGB` in `src/main.cpp`.
