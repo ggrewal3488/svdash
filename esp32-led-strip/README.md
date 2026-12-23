@@ -1,7 +1,7 @@
 # ESP32 WS2812B LED strip controller
 
-Drives a 5V WS2812B strip from an ESP32 dev board (WROOM-32), controlled over
-USB serial or with the BOOT button.
+Drives a 5V WS2812B strip from an ESP32 dev board (WROOM-32), controlled from
+a phone over Wi-Fi, over USB serial, or with the BOOT button.
 
 ## Wiring
 
@@ -27,7 +27,9 @@ USB serial or with the BOOT button.
 
 ## Configure and flash
 
-Set `NUM_LEDS` and `MAX_MILLIAMPS` in `src/config.h`, then with
+Set `NUM_LEDS` and `MAX_MILLIAMPS` in `src/config.h`. Copy
+`src/secrets.example.h` to `src/secrets.h` and enter your Wi-Fi name and
+password (2.4 GHz only; git ignores this file). Then with
 [PlatformIO](https://platformio.org) installed:
 
 ```
@@ -35,7 +37,20 @@ pio run -t upload
 pio device monitor
 ```
 
-## Commands (115200 baud)
+## Phone control
+
+With the phone on the same Wi-Fi, open `http://ledstrip.local`, or the IP
+address shown in the serial monitor if that name doesn't work.
+
+If `secrets.h` is missing or the Wi-Fi can't be reached within 30 seconds, the
+ESP32 opens its own hotspot: join `LED-Strip` (password `ledstrip123`, set in
+`src/config.h`) and open `http://192.168.4.1`. It retries your Wi-Fi every
+3 minutes while nobody is connected to the hotspot.
+
+There is no login: anyone on the same network can control the strip. Do not
+expose it to the internet.
+
+## Serial commands (115200 baud)
 
 | Command | Effect |
 |---|---|

@@ -1,11 +1,13 @@
 // WS2812B strip controller for ESP32.
-// Control: serial commands at 115200 baud (type "help"), or the BOOT button
-// to step through the modes.
+// Control: phone page over Wi-Fi (web.cpp), serial commands at 115200 baud
+// (type "help"), or the BOOT button to step through the modes.
 
 #include <Arduino.h>
 #include <FastLED.h>
 
 #include "config.h"
+#include "control.h"
+#include "web.h"
 
 enum class Mode : uint8_t { Solid, Rainbow, Breathe, Chase, Fire, Count };
 constexpr uint8_t MODE_COUNT = static_cast<uint8_t>(Mode::Count);
@@ -65,7 +67,7 @@ static void drawFrame() {
   }
 }
 
-// ---------- Serial commands ----------
+// ---------- Commands (shared by serial and the phone page) ----------
 
 static void printStatus() {
   Serial.printf("power=%s mode=%s color=%02X%02X%02X bright=%u speed=%u\n",
@@ -104,10 +106,18 @@ static bool setMode(const char *name) {
   return false;
 }
 
-static void handleCommand(char *line) {
+void stateJson(char *out, size_t size) {
+  snprintf(out, size,
+           "{\"power\":%s,\"mode\":\"%s\",\"color\":\"%02x%02x%02x\","
+           "\"bright\":%u,\"speed\":%u}",
+           powerOn ? "true" : "false", MODE_NAMES[static_cast<uint8_t>(mode)],
+           color.r, color.g, color.b, brightness, speedBpm);
+}
+
+bool applyCommand(char *line) {
   char *save = nullptr;
   const char *cmd = strtok_r(line, " \t", &save);
-  if (cmd == nullptr) return;
+  if (cmd == nullptr) return false;
   const char *arg = strtok_r(nullptr, " \t", &save);
   if (arg == nullptr) arg = "";
 
@@ -133,14 +143,17 @@ static void handleCommand(char *line) {
   } else if (strcmp(cmd, "speed") == 0) {
     ok = parseNumber(arg, 10, 1, 255, value);
     if (ok) speedBpm = value;
-  } else if (strcmp(cmd, "help") == 0) {
-    printHelp();
-    return;
-  } else if (strcmp(cmd, "status") != 0) {
+  } else {
     ok = false;
   }
+  return ok;
+}
 
-  if (ok) {
+static void handleSerialLine(char *line) {
+  if (*line == '\0') return;
+  if (strcmp(line, "help") == 0) {
+    printHelp();
+  } else if (strcmp(line, "status") == 0 || applyCommand(line)) {
     printStatus();
   } else {
     Serial.println("Invalid command. Type 'help'.");
@@ -159,7 +172,7 @@ static void pollSerial() {
       if (overflow) {
         Serial.println("Line too long.");
       } else {
-        handleCommand(line);
+        handleSerialLine(line);
       }
       length = 0;
       overflow = false;
@@ -207,9 +220,11 @@ void setup() {
 
   printHelp();
   printStatus();
+  webBegin();
 }
 
 void loop() {
+  webPoll();
   pollSerial();
   pollButton();
 
